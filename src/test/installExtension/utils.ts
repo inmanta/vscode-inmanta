@@ -189,7 +189,7 @@ export async function installLanguageServer(outputChannel?: OutputChannel): Prom
         output.appendLine('ERROR: Inmanta extension not found');
         throw new Error('Inmanta extension not found');
     } else {
-        output.appendLine(`Inmanta extension found, isActive: ${inmantaExtension.isActive}`);
+        output.appendLine(`Inmanta extension found, isActive: ${inmantaExtension.isActive}, path: ${inmantaExtension.extensionPath}`);
 
         // Activate the extension if it's not already active
         if (!inmantaExtension.isActive) {

@@ -11,3 +11,6 @@ tsconfig.json
 **/*.ts
 **/*.map
 node_modules/**
+.vscode-test
+.vscode-test/**
+logs/**
