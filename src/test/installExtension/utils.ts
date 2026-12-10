@@ -112,7 +112,7 @@ export async function cleanupTestEnvironment(): Promise<void> {
  */
 export async function createVirtualEnv(name: string = '.venv'): Promise<string> {
     // Find python executable
-    const pythonCmd = process.platform === 'win32' ? 'python' : 'python3.12';
+    const pythonCmd = process.platform === 'win32' ? 'python' : 'python3.14';
 
     // Create path for the named virtual environment
     const venvLocation = path.join(testWorkspacePath, name);
