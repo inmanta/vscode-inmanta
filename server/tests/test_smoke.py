@@ -104,6 +104,9 @@ class JsonRPC(object):
         assert message in result["error"]["message"]
 
 
+TESTMODULE_DIR: str = os.path.join(os.path.dirname(__file__), "modules", "testmodule")
+
+
 @pytest.fixture
 async def server() -> AsyncIterator[JsonRpcServer]:
     server = JsonRpcServer(InmantaLSHandler)
@@ -402,9 +405,9 @@ async def test_symbol_provider(client: JsonRPC) -> None:
 
     project_dir: str = os.path.abspath(os.path.join(os.path.dirname(__file__), "project"))
     uri_main: str = "file://%s" % os.path.join(project_dir, "main.cf")
-    testmodule_dir: str = os.path.join(project_dir, "libs", "testmodule")
+    testmodule_dir: str = os.path.abspath(TESTMODULE_DIR)
     uri_testmodule_model: str = "file://%s" % os.path.join(testmodule_dir, "model", "_init.cf")
-    uri_testmodule_plugins: str = "file://%s" % os.path.join(testmodule_dir, "plugins", "__init__.py")
+    uri_testmodule_plugins: str = "file://%s" % os.path.join(testmodule_dir, "inmanta_plugins", "testmodule", "__init__.py")
 
     assert symbol_info == [
         lsp_types.SymbolInformation(
@@ -478,3 +481,21 @@ async def test_unspecified_workspace_folder(client: JsonRPC) -> None:
     """
     await client.call("initialize", workspaceFolders=None, capabilities={})
     await client.assert_error(message="No workspace folder or rootUri specified.")
+
+
+@pytest.mark.timeout(5)
+@pytest.mark.asyncio
+async def test_v1_module(client: JsonRPC, tmp_path) -> None:
+    """
+    The language server should return a specific error when the workspace folder is a V1 module.
+    """
+    (tmp_path / "module.yml").write_text("name: v1_module\nversion: 0.0.1\n")
+    folder = {"uri": f"file://{tmp_path}", "name": "v1_module"}
+    await client.call(
+        "initialize",
+        rootUri=f"file://{tmp_path}",
+        workspaceFolders=[folder],
+        capabilities={},
+        initializationOptions={"pip": {"use_system_config": True}},
+    )
+    await client.assert_error(message="is a V1 module, which the Inmanta extension no longer supports.")

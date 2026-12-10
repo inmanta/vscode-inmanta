@@ -25,7 +25,6 @@ import os
 import re
 import tempfile
 import textwrap
-import typing
 from collections import abc
 from concurrent.futures.thread import ThreadPoolExecutor
 from itertools import chain
@@ -67,7 +66,7 @@ SUPPORTS_PROJECT_PIP_INDEX: bool = CORE_VERSION is not None and CORE_VERSION >= 
 
 
 if SUPPORTS_PROJECT_PIP_INDEX:
-    from inmanta.data import PipConfig
+    from inmanta.data.model import PipConfig
 
 try:
     from inmanta.ast import AnchorTarget
@@ -213,44 +212,21 @@ class Folder:
         inmanta_project_dir: str = os.path.abspath(tmp_dir.name)
         logger.debug("Temporary project created at %s.", inmanta_project_dir)
 
-        os.mkdir(os.path.join(inmanta_project_dir, "libs"))
-
-        install_mode = module.InstallMode.master
         folder_path = unquote(self.folder_path)
+
+        if os.path.exists(os.path.join(folder_path, "module.yml")):
+            tmp_dir.cleanup()
+            raise InvalidExtensionSetup(
+                f"The folder opened at {folder_path} is a V1 module, which the Inmanta extension no longer supports. "
+                "Convert it to a V2 module with `inmanta module v1tov2`, using inmanta-core 20 or older."
+            )
 
         def _get_module_name():
             module_name: Optional[str] = None
-            libs_folder = os.path.join(inmanta_project_dir, "libs")
-            if CORE_VERSION < version.Version("5.dev"):
-                v1_metadata_file: str = os.path.join(self.folder_path, module.Module.MODULE_FILE)
-
-                if os.path.exists(v1_metadata_file):
-                    mv1 = module.Module(project=None, path=self.folder_path)
-                    module_name = mv1.name
-                    os.symlink(
-                        self.folder_path,
-                        os.path.join(libs_folder, module_name),
-                        target_is_directory=True,
-                    )
-                    self.kind = module.Module
-            else:
-                v2_metadata_file: str = os.path.join(folder_path, module.ModuleV2.MODULE_FILE)
-                v1_metadata_file: str = os.path.join(folder_path, module.ModuleV1.MODULE_FILE)
-
-                if os.path.exists(unquote(v1_metadata_file)):
-                    mv1 = module.ModuleV1(project=None, path=folder_path)
-                    module_name = mv1.name
-                    os.symlink(
-                        folder_path,
-                        os.path.join(libs_folder, module_name),
-                        target_is_directory=True,
-                    )
-                    self.kind = module.ModuleV1
-
-                elif os.path.exists(unquote(v2_metadata_file)):
-                    mv2 = module.ModuleV2(project=None, path=folder_path, is_editable_install=True)
-                    module_name = mv2.name
-                    self.kind = module.ModuleV2
+            if os.path.exists(os.path.join(folder_path, module.ModuleV2.MODULE_FILE)):
+                mv2 = module.ModuleV2(project=None, path=folder_path, is_editable_install=True)
+                module_name = mv2.name
+                self.kind = module.ModuleV2
             return module_name
 
         module_name = _get_module_name()
@@ -274,15 +250,11 @@ class Folder:
             content = {
                 "name": "Temporary project",
                 "description": "Temporary project",
-                "modulepath": "libs",
-                "downloadpath": "libs",
             }
             if SUPPORTS_PROJECT_PIP_INDEX:
                 content["pip"] = self.handler.pipconfig
-            else:
-                content["install_mode"]: install_mode.value
-                if self.handler.repos:
-                    content["repo"] = self.handler.repos
+            elif self.handler.repos:
+                content["repo"] = self.handler.repos
 
             return content
 
@@ -318,11 +290,8 @@ class Folder:
             for name in name_spaces:
                 fd.write(f"import {name}\n")
 
-        pattern = os.path.join(inmanta_project_dir, "libs", module_name)
-        compiled_pattern = re.compile(re.escape(pattern))
-
         # Register this temporary project in the InmantaLSHandler so that it gets properly cleaned up on server shutdown.
-        self.handler.register_tmp_project(tmp_project=tmp_dir, module_in_tmp_libs=compiled_pattern)
+        self.handler.register_tmp_project(tmp_project=tmp_dir)
         return inmanta_project_dir
 
     def install_project(self, attach_cf_cache: bool):
@@ -456,22 +425,6 @@ class InmantaLSHandler(JsonRpcHandler):
         assert char < 100000
         return line * 100000 + char
 
-    def replace_tmp_path(self, path: str) -> str:
-        """
-        This method assumes a module is opened as the root folder. This method makes
-        code navigation transparent to the user by replacing
-            - The path to the module in the temporary project's libs folder
-            by
-            - The path to the module opened as the root folder
-
-        :param path: The path in which the replacement should occur.
-        """
-        return re.sub(
-            pattern=self.module_in_tmp_libs,
-            repl=self.root_folder.folder_path,
-            string=path,
-        )
-
     async def compile_and_anchor(self) -> None:
         """
         Perform a compile and compute an anchormap for the currently open folder.
@@ -536,8 +489,6 @@ class InmantaLSHandler(JsonRpcHandler):
             def compute_anchormap(anchormap):
                 self.anchormap = {}
                 for k, v in groupby(anchormap, lambda x: x[0].file):
-                    if self.tmp_project:
-                        k = self.replace_tmp_path(k)
                     self.anchormap[os.path.realpath(k)] = treeify(v)
 
             compute_anchormap(anchormap)
@@ -555,8 +506,6 @@ class InmantaLSHandler(JsonRpcHandler):
             def compute_reverse_anchormap(anchormap):
                 self.reverse_anchormap = {}
                 for k, v in groupby(anchormap, lambda x: x[1].location.file):
-                    if self.tmp_project:
-                        k = self.replace_tmp_path(k)
                     self.reverse_anchormap[os.path.realpath(k)] = treeify_reverse(v)
 
             compute_reverse_anchormap(anchormap)
@@ -642,20 +591,13 @@ class InmantaLSHandler(JsonRpcHandler):
             self.threadpool.shutdown(cancel_futures=True)
         self.shutdown_requested = True
 
-    def register_tmp_project(
-        self,
-        tmp_project: tempfile.TemporaryDirectory,
-        module_in_tmp_libs: typing.Pattern,
-    ):
+    def register_tmp_project(self, tmp_project: tempfile.TemporaryDirectory):
         """
-        Bookkeeping method to keep track of things related to the currently opened module
+        Bookkeeping method to keep track of the temporary project used to compile the opened module
 
         :param tmp_project: Temporary Inmanta project used to compile the opened module
-        :param module_in_tmp_libs: Compiled regex pattern used in the replace_tmp_path method
-
         """
         self.tmp_project = tmp_project
-        self.module_in_tmp_libs = module_in_tmp_libs
 
     async def exit(self, **kwargs):
         self.running = False
@@ -692,8 +634,6 @@ class InmantaLSHandler(JsonRpcHandler):
     def convert_location(self, location: Location):
         prefix = "file:///" if os.name == "nt" else "file://"
         uri = prefix + location.file
-        if self.tmp_project:
-            uri = self.replace_tmp_path(uri)
 
         if isinstance(location, Range):
             return {

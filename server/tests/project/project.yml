@@ -2,6 +2,5 @@ name: basic_test
 description: Testmodel
 modulepath: libs
 downloadpath: libs
-install_mode: "master"
 pip:
     use_system_config: true
