@@ -29,8 +29,6 @@ suite('Extension Functionalities Test', () => {
     });
 
     test('Code functionality test', async function () {
-        // Leaves time for the language server's first compile.
-        this.timeout(120000);
         testOutput.appendLine('=================================== CODE NAVIGATION TEST STARTED ============================================');
 
         // The language server started before it was installed: restart it now that it and the project are installed.
