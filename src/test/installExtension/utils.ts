@@ -372,8 +372,10 @@ export async function setupTestEnvironment(testOutput: OutputChannel): Promise<s
         // Configure Python interpreter
         testOutput.appendLine('Configuring Python interpreter path...');
         try {
+            // The workspace settings written by setupTestWorkspace take precedence over the global ones.
             await workspace.getConfiguration('python').update('defaultInterpreterPath', pythonPath, true);
-            testOutput.appendLine('Updated Python interpreter path (global)');
+            await workspace.getConfiguration('python').update('defaultInterpreterPath', pythonPath, false);
+            testOutput.appendLine('Updated Python interpreter path (global and workspace)');
 
             const updatedPath = workspace.getConfiguration('python').get('defaultInterpreterPath');
             testOutput.appendLine(`Verified Python interpreter path is now: ${updatedPath}`);
@@ -411,10 +413,17 @@ export async function setupTestEnvironment(testOutput: OutputChannel): Promise<s
             testOutput.appendLine(`WARNING: Failed to close editors: ${error}`);
         }
 
-        // install the project
+        // Install the project. The inmanta.projectInstall command runs it in a terminal without waiting for it to finish.
         testOutput.appendLine('Installing project...');
         try {
-            await commands.executeCommand('inmanta.projectInstall');
+            // Without the compiler cache: this run loads the project as '.', so its cache entries would hold relative paths
+            // that the language server would then return as locations.
+            await fs.remove(path.join(testWorkspacePath, '.cfcache'));
+            cp.execSync(`${pythonPath} -m inmanta.app project install`, {
+                cwd: testWorkspacePath,
+                stdio: 'inherit',
+                env: { ...process.env, INMANTA_COMPILER_CACHE: 'false' },
+            });
             testOutput.appendLine('Project installation completed');
         } catch (error) {
             testOutput.appendLine(`WARNING: Failed to install project: ${error}`);

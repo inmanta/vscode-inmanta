@@ -3,3 +3,5 @@ modulepath: libs
 downloadpath: libs
 repo: https://github.com/inmanta/
 description: Test project for the vscode inmanta extension
+pip:
+    use_system_config: true
