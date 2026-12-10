@@ -1,1 +1,0 @@
-inmanta-module-dummy>=3.0.8

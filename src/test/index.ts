@@ -37,7 +37,8 @@ export function innerRun(regexToTestFiles: string): Promise<void> {
 	const mocha = new Mocha({
 		ui: 'tdd',
 		color: true,
-		timeout: 50000
+		// The setup hooks install packages from PyPI, so their duration depends on the network.
+		timeout: 120000
 	});
 
 	const testsRoot = __dirname;
