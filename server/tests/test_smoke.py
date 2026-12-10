@@ -481,3 +481,21 @@ async def test_unspecified_workspace_folder(client: JsonRPC) -> None:
     """
     await client.call("initialize", workspaceFolders=None, capabilities={})
     await client.assert_error(message="No workspace folder or rootUri specified.")
+
+
+@pytest.mark.timeout(5)
+@pytest.mark.asyncio
+async def test_v1_module(client: JsonRPC, tmp_path) -> None:
+    """
+    The language server should return a specific error when the workspace folder is a V1 module.
+    """
+    (tmp_path / "module.yml").write_text("name: v1_module\nversion: 0.0.1\n")
+    folder = {"uri": f"file://{tmp_path}", "name": "v1_module"}
+    await client.call(
+        "initialize",
+        rootUri=f"file://{tmp_path}",
+        workspaceFolders=[folder],
+        capabilities={},
+        initializationOptions={"pip": {"use_system_config": True}},
+    )
+    await client.assert_error(message="is a V1 module, which the Inmanta extension no longer supports.")

@@ -19,6 +19,11 @@ export const modelUri: Uri = Uri.file(path.resolve(workspaceUri.fsPath, 'main.cf
 export const testWorkspacePath = path.resolve(__dirname, '../../../src/test/installExtension/workspace');
 
 /**
+ * Absolute path to the V2 module that the test workspace's main.cf imports
+ */
+export const testModulePath = path.resolve(testWorkspacePath, 'modules', 'testmodule');
+
+/**
  * Assert with timeout
  * @param assertion Function containing the assertion
  * @param timeoutMs Timeout in milliseconds
@@ -368,6 +373,10 @@ export async function setupTestEnvironment(testOutput: OutputChannel): Promise<s
             testOutput.appendLine(`ERROR: Failed to create virtual environment: ${error}`);
             throw error;
         }
+
+        // Install the module that main.cf imports, in editable mode. No package index provides it.
+        testOutput.appendLine('Installing testmodule...');
+        cp.execSync(`${pythonPath} -m pip install -e ${testModulePath}`, { stdio: 'inherit' });
 
         // Configure Python interpreter
         testOutput.appendLine('Configuring Python interpreter path...');

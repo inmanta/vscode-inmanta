@@ -65,11 +65,6 @@ Recent versions use the encapsulating environment and require explicit project i
 
 SUPPORTS_PROJECT_PIP_INDEX: bool = CORE_VERSION is not None and CORE_VERSION >= version.Version("11.0.0.dev")
 
-SUPPORTS_V1_MODULES: bool = CORE_VERSION < version.Version("21.0.0.dev")
-"""
-inmanta-core 21 and newer only support V2 modules.
-"""
-
 
 if SUPPORTS_PROJECT_PIP_INDEX:
     from inmanta.data.model import PipConfig
@@ -222,38 +217,19 @@ class Folder:
 
         folder_path = unquote(self.folder_path)
 
+        if os.path.exists(os.path.join(folder_path, "module.yml")):
+            tmp_dir.cleanup()
+            raise InvalidExtensionSetup(
+                f"The folder opened at {folder_path} is a V1 module, which the Inmanta extension no longer supports. "
+                "Convert it to a V2 module with `inmanta module v1tov2`, using inmanta-core 20 or older."
+            )
+
         def _get_module_name():
             module_name: Optional[str] = None
-            libs_folder = os.path.join(inmanta_project_dir, "libs")
-            if CORE_VERSION < version.Version("5.dev"):
-                v1_metadata_file: str = os.path.join(self.folder_path, module.Module.MODULE_FILE)
-
-                if os.path.exists(v1_metadata_file):
-                    mv1 = module.Module(project=None, path=self.folder_path)
-                    module_name = mv1.name
-                    os.symlink(
-                        self.folder_path,
-                        os.path.join(libs_folder, module_name),
-                        target_is_directory=True,
-                    )
-                    self.kind = module.Module
-            else:
-                v2_metadata_file: str = os.path.join(folder_path, module.ModuleV2.MODULE_FILE)
-
-                if SUPPORTS_V1_MODULES and os.path.exists(unquote(os.path.join(folder_path, module.ModuleV1.MODULE_FILE))):
-                    mv1 = module.ModuleV1(project=None, path=folder_path)
-                    module_name = mv1.name
-                    os.symlink(
-                        folder_path,
-                        os.path.join(libs_folder, module_name),
-                        target_is_directory=True,
-                    )
-                    self.kind = module.ModuleV1
-
-                elif os.path.exists(unquote(v2_metadata_file)):
-                    mv2 = module.ModuleV2(project=None, path=folder_path, is_editable_install=True)
-                    module_name = mv2.name
-                    self.kind = module.ModuleV2
+            if os.path.exists(os.path.join(folder_path, module.ModuleV2.MODULE_FILE)):
+                mv2 = module.ModuleV2(project=None, path=folder_path, is_editable_install=True)
+                module_name = mv2.name
+                self.kind = module.ModuleV2
             return module_name
 
         module_name = _get_module_name()

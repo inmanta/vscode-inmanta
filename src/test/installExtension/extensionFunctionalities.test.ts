@@ -1,9 +1,10 @@
 import * as assert from 'assert';
 import { suite, test } from 'mocha';
-import { commands, workspace, Uri, Position, Location, Range, OutputChannel, window} from 'vscode';
+import { commands, workspace, Position, Location, Range, OutputChannel, window} from 'vscode';
 import {
     modelUri,
     createTestOutput,
+    testModulePath,
     setupTestEnvironment,
     teardownTestEnvironment,
 } from './utils';
@@ -14,8 +15,6 @@ import * as fs from 'fs-extra';
 suite('Extension Functionalities Test', () => {
     let testOutput: OutputChannel;
     const logPath: string = process.env.INMANTA_LS_LOG_PATH || "";
-    const workspaceUri: Uri = modelUri.with({ path: path.dirname(modelUri.fsPath) });
-    const libsPath: string = path.resolve(workspaceUri.fsPath, 'libs');
 
     setup(async function () {
         testOutput = createTestOutput();
@@ -48,12 +47,12 @@ suite('Extension Functionalities Test', () => {
 
         const typeInDifferentFile: Location[] = await commands.executeCommand("vscode.executeDefinitionProvider", modelUri, new Position(8, 18));
         assert.strictEqual((typeInDifferentFile).length, 1);
-        assert.strictEqual(typeInDifferentFile[0].uri.fsPath, path.resolve(libsPath, "testmodule", "model", "_init.cf"));
+        assert.strictEqual(typeInDifferentFile[0].uri.fsPath, path.resolve(testModulePath, "model", "_init.cf"));
         assert.deepStrictEqual(typeInDifferentFile[0].range, new Range(new Position(0, 8), new Position(0, 11)), "Attribute location in different file doesn't match");
 
         const pluginLocation: Location[] = await commands.executeCommand("vscode.executeDefinitionProvider", modelUri, new Position(21, 15));
         assert.strictEqual((pluginLocation).length, 1);
-        assert.strictEqual(pluginLocation[0].uri.fsPath, path.resolve(libsPath, "testmodule", "plugins", "__init__.py"));
+        assert.strictEqual(pluginLocation[0].uri.fsPath, path.resolve(testModulePath, "inmanta_plugins", "testmodule", "__init__.py"));
         assert.deepStrictEqual(pluginLocation[0].range, new Range(new Position(4, 4), new Position(4, 8)), "Plugin location doesn't match");
 
         // Navigation to a non-existent symbol returns no location
