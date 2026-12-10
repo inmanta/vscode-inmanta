@@ -2,6 +2,7 @@ import * as path from 'path';
 import * as fs from 'fs-extra';
 import * as cp from 'child_process';
 import { Uri, workspace, OutputChannel, commands, extensions } from 'vscode';
+import { getInterpreterDetails } from '../../python';
 
 /**
  * Path to the test workspace directory
@@ -112,12 +113,16 @@ export async function cleanupTestEnvironment(): Promise<void> {
 
 /**
  * Creates a new Python virtual environment in the test workspace.
+ * The INMANTA_E2E_PYTHON environment variable sets the Python to use, python3.14 by default.
+ * The INMANTA_E2E_CORE environment variable holds the arguments to pip install that install the inmanta-core to test,
+ * e.g. a git branch with a constraints file. Without it, the language server install brings the latest release.
  * @param name Name of the virtual environment directory (defaults to '.venv')
+ * @param installCore Whether to install the inmanta-core set by INMANTA_E2E_CORE
  * @returns Promise that resolves to the path of the Python interpreter in the new virtual environment
  */
-export async function createVirtualEnv(name: string = '.venv'): Promise<string> {
+export async function createVirtualEnv(name: string = '.venv', installCore: boolean = true): Promise<string> {
     // Find python executable
-    const pythonCmd = process.platform === 'win32' ? 'python' : 'python3.14';
+    const pythonCmd = process.platform === 'win32' ? 'python' : (process.env.INMANTA_E2E_PYTHON || 'python3.14');
 
     // Create path for the named virtual environment
     const venvLocation = path.join(testWorkspacePath, name);
@@ -132,7 +137,46 @@ export async function createVirtualEnv(name: string = '.venv'): Promise<string> 
         venvLocation,
         process.platform === 'win32' ? 'Scripts/python.exe' : 'bin/python'
     );
+
+    if (installCore && process.env.INMANTA_E2E_CORE) {
+        cp.execSync(`${pythonPath} -m pip install ${process.env.INMANTA_E2E_CORE}`, { stdio: 'inherit' });
+    }
     return pythonPath;
+}
+
+/**
+ * Waits until the Python extension reports the given interpreter as the active one for the test workspace.
+ * The Python extension applies a change of the interpreter setting asynchronously.
+ * @param pythonPath Path to the expected Python interpreter
+ * @param timeoutMs Time to wait before failing, in milliseconds
+ */
+export async function waitForActiveInterpreter(pythonPath: string, timeoutMs: number): Promise<void> {
+    const start = Date.now();
+    let active: string | undefined;
+    while (Date.now() - start < timeoutMs) {
+        active = (await getInterpreterDetails(workspaceUri)).path?.[0];
+        if (active === pythonPath) {
+            return;
+        }
+        await new Promise(resolve => setTimeout(resolve, 500));
+    }
+    throw new Error(`The active interpreter is ${active} instead of ${pythonPath} after ${timeoutMs}ms`);
+}
+
+/**
+ * Fails when the venv doesn't have the latest inmanta-core release, which happens when that release requires a newer Python
+ * than the venv's. Skipped when INMANTA_E2E_CORE sets the inmanta-core to test.
+ * @param pythonPath Path to the Python interpreter of the venv
+ */
+export function checkLatestCore(pythonPath: string, testOutput: OutputChannel): void {
+    if (process.env.INMANTA_E2E_CORE) {
+        return;
+    }
+    const output = cp.execSync(`${pythonPath} ${path.resolve(__dirname, '../../../.ci/check_latest_core.py')}`, {
+        encoding: 'utf-8',
+        stdio: 'pipe',
+    });
+    testOutput.appendLine(output.trim());
 }
 
 /**
@@ -408,6 +452,7 @@ export async function setupTestEnvironment(testOutput: OutputChannel): Promise<s
         try {
             await installLanguageServer(testOutput);
             testOutput.appendLine('Language server installation completed');
+            checkLatestCore(pythonPath, testOutput);
         } catch (error) {
             testOutput.appendLine(`WARNING: Error during language server installation: ${error}`);
             throw error;
@@ -442,6 +487,7 @@ export async function setupTestEnvironment(testOutput: OutputChannel): Promise<s
         // Wait for VS Code to settle
         testOutput.appendLine('Waiting for VS Code to settle...');
         await new Promise(resolve => setTimeout(resolve, 3000));
+        await waitForActiveInterpreter(pythonPath, 30000);
         testOutput.appendLine('=================================== SETUP COMPLETED SUCCESSFULLY ============================================');
 
         return pythonPath;

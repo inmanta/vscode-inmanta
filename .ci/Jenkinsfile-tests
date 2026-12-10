@@ -52,6 +52,30 @@ pipeline {
                 '''
             }
         }
+        stage('Extension tests Source iso8-stable') {
+            environment {
+                INMANTA_E2E_PYTHON="python3.12"
+                INMANTA_E2E_CORE="git+https://github.com/inmanta/inmanta-core.git@iso8-stable -c https://docs.inmanta.com/inmanta-service-orchestrator-dev/8/reference/requirements.txt"
+            }
+            steps {
+                sh '''
+                    npm install
+                    xvfb-run --server-args="-screen 0 1024x768x24 -ac" npm run test
+                '''
+            }
+        }
+        stage('Extension tests Source iso9-stable') {
+            environment {
+                INMANTA_E2E_PYTHON="python3.13"
+                INMANTA_E2E_CORE="git+https://github.com/inmanta/inmanta-core.git@iso9-stable -c https://docs.inmanta.com/inmanta-service-orchestrator-dev/9/reference/requirements.txt"
+            }
+            steps {
+                sh '''
+                    npm install
+                    xvfb-run --server-args="-screen 0 1024x768x24 -ac" npm run test
+                '''
+            }
+        }
         stage('Extension tests VSIX') {
             steps {
                 sh '''
