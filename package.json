@@ -240,10 +240,9 @@
         "lint": "eslint --max-warnings 0",
         "watch": "npm run clean && tsc -w -p ./",
         "pretest": "tsc -p ./",
-        "pretest:vsix": "tsc -p ./",
         "package": "npm run clean && webpack --mode production --devtool source-map --config ./webpack.config.js",
         "test": "node ./out/test/runTest.js",
-        "test:vsix": "npm run pretest:vsix && npm run test --vsix",
+        "test:vsix": "vsce package -o inmanta-e2e.vsix && node ./out/test/runTest.js --vsix inmanta-e2e.vsix",
         "vsce-package": "vsce package"
     },
     "devDependencies": {
