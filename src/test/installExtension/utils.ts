@@ -420,7 +420,7 @@ export async function setupTestEnvironment(testOutput: OutputChannel): Promise<s
 
         // Install the module that main.cf imports, in editable mode. No package index provides it.
         testOutput.appendLine('Installing testmodule...');
-        cp.execSync(`${pythonPath} -m pip install -e ${testModulePath}`, { stdio: 'inherit' });
+        cp.execSync(`${pythonPath} -m pip install -e "${testModulePath}"`, { stdio: 'inherit' });
 
         // Configure Python interpreter
         testOutput.appendLine('Configuring Python interpreter path...');
