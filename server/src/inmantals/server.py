@@ -65,9 +65,14 @@ Recent versions use the encapsulating environment and require explicit project i
 
 SUPPORTS_PROJECT_PIP_INDEX: bool = CORE_VERSION is not None and CORE_VERSION >= version.Version("11.0.0.dev")
 
+SUPPORTS_V1_MODULES: bool = CORE_VERSION < version.Version("21.0.0.dev")
+"""
+inmanta-core 21 and newer only support V2 modules.
+"""
+
 
 if SUPPORTS_PROJECT_PIP_INDEX:
-    from inmanta.data import PipConfig
+    from inmanta.data.model import PipConfig
 
 try:
     from inmanta.ast import AnchorTarget
@@ -215,7 +220,6 @@ class Folder:
 
         os.mkdir(os.path.join(inmanta_project_dir, "libs"))
 
-        install_mode = module.InstallMode.master
         folder_path = unquote(self.folder_path)
 
         def _get_module_name():
@@ -235,9 +239,8 @@ class Folder:
                     self.kind = module.Module
             else:
                 v2_metadata_file: str = os.path.join(folder_path, module.ModuleV2.MODULE_FILE)
-                v1_metadata_file: str = os.path.join(folder_path, module.ModuleV1.MODULE_FILE)
 
-                if os.path.exists(unquote(v1_metadata_file)):
+                if SUPPORTS_V1_MODULES and os.path.exists(unquote(os.path.join(folder_path, module.ModuleV1.MODULE_FILE))):
                     mv1 = module.ModuleV1(project=None, path=folder_path)
                     module_name = mv1.name
                     os.symlink(
@@ -279,10 +282,8 @@ class Folder:
             }
             if SUPPORTS_PROJECT_PIP_INDEX:
                 content["pip"] = self.handler.pipconfig
-            else:
-                content["install_mode"]: install_mode.value
-                if self.handler.repos:
-                    content["repo"] = self.handler.repos
+            elif self.handler.repos:
+                content["repo"] = self.handler.repos
 
             return content
 

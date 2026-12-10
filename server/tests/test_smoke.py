@@ -104,6 +104,9 @@ class JsonRPC(object):
         assert message in result["error"]["message"]
 
 
+TESTMODULE_DIR: str = os.path.join(os.path.dirname(__file__), "modules", "testmodule")
+
+
 @pytest.fixture
 async def server() -> AsyncIterator[JsonRpcServer]:
     server = JsonRpcServer(InmantaLSHandler)
@@ -402,9 +405,9 @@ async def test_symbol_provider(client: JsonRPC) -> None:
 
     project_dir: str = os.path.abspath(os.path.join(os.path.dirname(__file__), "project"))
     uri_main: str = "file://%s" % os.path.join(project_dir, "main.cf")
-    testmodule_dir: str = os.path.join(project_dir, "libs", "testmodule")
+    testmodule_dir: str = os.path.abspath(TESTMODULE_DIR)
     uri_testmodule_model: str = "file://%s" % os.path.join(testmodule_dir, "model", "_init.cf")
-    uri_testmodule_plugins: str = "file://%s" % os.path.join(testmodule_dir, "plugins", "__init__.py")
+    uri_testmodule_plugins: str = "file://%s" % os.path.join(testmodule_dir, "inmanta_plugins", "testmodule", "__init__.py")
 
     assert symbol_info == [
         lsp_types.SymbolInformation(
