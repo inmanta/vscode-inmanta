@@ -1,2 +1,4 @@
 name: test-project
 description: Test project for the vscode inmanta extension
+pip:
+    use_system_config: true
