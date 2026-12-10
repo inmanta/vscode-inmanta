@@ -1,6 +1,7 @@
 # v 1.11.0 (?)
 Changes in this release:
 - Update Walkthrough/setup assistant to be in line with v2 modules install flow. (#2291)
+- Support inmanta-core 21. The extension no longer supports opening V1 modules.
 - Enabling the language server in the settings, e.g. with the setup assistant's "Activate Language Server" step, now starts it.
 
 # v 1.10.0 (2026-02-19)
