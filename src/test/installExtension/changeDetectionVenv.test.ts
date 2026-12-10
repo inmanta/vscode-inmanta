@@ -100,7 +100,7 @@ suite('Language Server Venv Change Detection', () => {
 
         // Create a second virtual environment
         testOutput.appendLine('Creating second virtual environment...');
-        const pythonPath2 = await createVirtualEnv(".venv2");
+        const pythonPath2 = await createVirtualEnv(".venv2", false);
         testOutput.appendLine(`Created second virtual environment at: ${pythonPath2}`);
 
         // Configure Python interpreter directly (skip interactive selection)
