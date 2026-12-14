@@ -255,7 +255,7 @@
         "@typescript-eslint/eslint-plugin": "^8.75.0",
         "@typescript-eslint/parser": "^8.74.0",
         "@vscode/python-extension": "^1.0.6",
-        "@vscode/test-cli": "^0.0.15",
+        "@vscode/test-cli": "^0.0.16",
         "@vscode/test-electron": "^3.1.0",
         "@vscode/vsce": "^4.1.1",
         "eslint": "^10.16.0",
