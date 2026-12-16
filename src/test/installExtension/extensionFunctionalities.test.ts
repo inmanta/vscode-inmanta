@@ -7,11 +7,11 @@ import {
     testModulePath,
     setupTestEnvironment,
     teardownTestEnvironment,
+    waitForCompile,
 } from './utils';
 import * as path from 'path';
 import * as fs from 'fs-extra';
 
-//  this test is working loccally but not in the pipeline. Will be investigated later
 suite('Extension Functionalities Test', () => {
     let testOutput: OutputChannel;
     const logPath: string = process.env.INMANTA_LS_LOG_PATH || "";
@@ -30,14 +30,21 @@ suite('Extension Functionalities Test', () => {
     test('Code functionality test', async function () {
         testOutput.appendLine('=================================== CODE NAVIGATION TEST STARTED ============================================');
 
-        // Open model file 
+        // The language server started before it was installed: restart it now that it and the project are installed.
+        // Empty the log first, so waitForCompile only sees the compile of the restarted server.
+        await fs.writeFile(logPath, '');
+        await workspace.getConfiguration('inmanta').update('ls.enabled', false, false);
+        await workspace.getConfiguration('inmanta').update('ls.enabled', true, false);
+
+        // Open model file
         const doc = await workspace.openTextDocument(modelUri);
         await window.showTextDocument(doc);
 
+        const succeeded = await waitForCompile(logPath, 60000);
+        assert.strictEqual(succeeded, true, "Compilation didn't succeed");
+
         // Test navigation to attribute in same file
         testOutput.appendLine('Executing definition provider command...');
-       // const succeeded = await waitForCompile(logPath, 25000);
-       // assert.strictEqual(succeeded, true, "Compilation didn't succeed");
 
         const attributeInSameFile: Location[] = await commands.executeCommand("vscode.executeDefinitionProvider", modelUri, new Position(17, 16));
         const expectedAttributeLocation = new Range(new Position(6, 11), new Position(6, 15));
