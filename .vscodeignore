@@ -11,3 +11,10 @@ tsconfig.json
 **/*.ts
 **/*.map
 node_modules/**
+.vscode-test
+.vscode-test/**
+logs/**
+# Created in the workspace by the CI pipeline
+ls-venv/**
+style-check-venv/**
+server.log
