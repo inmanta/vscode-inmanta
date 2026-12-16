@@ -225,8 +225,8 @@
         "fs-extra": "^11.4.1",
         "get-port": "^5.1.1",
         "log-symbols": "^7.0.1",
-        "lru-cache": "^11.5.4",
-        "minimatch": "^11.0.10",
+        "lru-cache": "^11.6.0",
+        "minimatch": "^11.0.12",
         "uuid": "^14.0.3",
         "vscode-languageclient": "^12.0.0"
     },
@@ -240,10 +240,9 @@
         "lint": "eslint --max-warnings 0",
         "watch": "npm run clean && tsc -w -p ./",
         "pretest": "tsc -p ./",
-        "pretest:vsix": "tsc -p ./",
         "package": "npm run clean && webpack --mode production --devtool source-map --config ./webpack.config.js",
         "test": "node ./out/test/runTest.js",
-        "test:vsix": "npm run pretest:vsix && npm run test --vsix",
+        "test:vsix": "vsce package -o inmanta-e2e.vsix && node ./out/test/runTest.js --vsix inmanta-e2e.vsix",
         "vsce-package": "vsce package"
     },
     "devDependencies": {
@@ -252,14 +251,14 @@
         "@types/node": "^22.19.2",
         "@types/semver": "^7.8.0",
         "@types/vscode": "^1.97.2",
-        "@typescript-eslint/eslint-plugin": "^8.74.0",
+        "@typescript-eslint/eslint-plugin": "^8.75.0",
         "@typescript-eslint/parser": "^8.74.0",
         "@vscode/python-extension": "^1.0.6",
-        "@vscode/test-cli": "^0.0.15",
+        "@vscode/test-cli": "^0.0.16",
         "@vscode/test-electron": "^3.1.0",
         "@vscode/vsce": "^4.1.1",
-        "eslint": "^10.16.0",
-        "glob": "^15.0.0",
+        "eslint": "^10.17.0",
+        "glob": "^15.0.3",
         "mocha": "^12.0.3",
         "rimraf": "^6.1.4",
         "semver": "^7.8.6",
@@ -270,7 +269,7 @@
         "umd-compat-loader": "^2.1.2",
         "vscode-languageserver-types": "^3.18.6",
         "webpack": "^5.113.0",
-        "webpack-cli": "^7.3.1"
+        "webpack-cli": "^7.3.3"
     },
     "main": "./out/extension.js"
 }

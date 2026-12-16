@@ -12,7 +12,6 @@ import {
 import * as path from 'path';
 import * as fs from 'fs-extra';
 
-//  this test is working loccally but not in the pipeline. Will be investigated later
 suite('Extension Functionalities Test', () => {
     let testOutput: OutputChannel;
     const logPath: string = process.env.INMANTA_LS_LOG_PATH || "";
@@ -32,6 +31,8 @@ suite('Extension Functionalities Test', () => {
         testOutput.appendLine('=================================== CODE NAVIGATION TEST STARTED ============================================');
 
         // The language server started before it was installed: restart it now that it and the project are installed.
+        // Empty the log first, so waitForCompile only sees the compile of the restarted server.
+        await fs.writeFile(logPath, '');
         await workspace.getConfiguration('inmanta').update('ls.enabled', false, false);
         await workspace.getConfiguration('inmanta').update('ls.enabled', true, false);
 

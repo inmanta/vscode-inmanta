@@ -83,9 +83,14 @@ async function main() {
 			INMANTA_LS_LOG_PATH: path.join(extensionDevelopmentPath, 'logs', 'server.log'),
 		};
 
+		// VS Code only runs the tests when extensionDevelopmentPath is set. To test the installed VSIX, it points to an
+		// empty folder, so that VS Code doesn't load the extension from the source tree.
+		const noExtensionPath = path.join(tmpHomeDir, 'no-extension');
+		await fs.ensureDir(noExtensionPath);
+
 		await runTests({
 			vscodeExecutablePath,
-			extensionDevelopmentPath: useVsix ? "" : extensionDevelopmentPath,
+			extensionDevelopmentPath: useVsix ? noExtensionPath : extensionDevelopmentPath,
 			extensionTestsPath: path.resolve(__dirname, './installExtension/index'),
 			launchArgs: [
 				path.resolve(__dirname, '../../src/test/installExtension/workspace'),

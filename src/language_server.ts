@@ -692,6 +692,13 @@ export class LanguageServer {
 	async startOrRestartLS(init: boolean = false, canStart?: LanguageServerDiagnoseResult): Promise<void> {
 		this.diagnoseId = uuidv4();
 
+		const enable: boolean = workspace.getConfiguration('inmanta').ls.enabled;
+		if (!enable) {
+			traceLog(`Language server disabled, stopping it for root folder ${this.rootFolder.uri.toString()}`);
+			await this.stopServerAndClient();
+			return;
+		}
+
 		traceLog(`Starting or restarting LS for root folder ${this.rootFolder.uri.toString()}`);
 
 		const _canStart: LanguageServerDiagnoseResult = canStart ?? await this.canServerStart();
@@ -706,13 +713,10 @@ export class LanguageServer {
 		} else {
 			traceLog("restarting Language Server");
 		}
-		const enable: boolean = workspace.getConfiguration('inmanta').ls.enabled;
 		await this.mutex.runExclusive(async () => {
 			await this.stopServerAndClient(false);
-			if (enable) {
-				await this.startServerAndClient();
-				window.showInformationMessage(`The Language server has been enabled for folder ${this.rootFolder.name}`);
-			}
+			await this.startServerAndClient();
+			window.showInformationMessage(`The Language server has been enabled for folder ${this.rootFolder.name}`);
 		});
 	}
 

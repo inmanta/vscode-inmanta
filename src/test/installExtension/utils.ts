@@ -233,7 +233,7 @@ export async function installLanguageServer(outputChannel?: OutputChannel): Prom
         output.appendLine('ERROR: Inmanta extension not found');
         throw new Error('Inmanta extension not found');
     } else {
-        output.appendLine(`Inmanta extension found, isActive: ${inmantaExtension.isActive}`);
+        output.appendLine(`Inmanta extension found, isActive: ${inmantaExtension.isActive}, path: ${inmantaExtension.extensionPath}`);
 
         // Activate the extension if it's not already active
         if (!inmantaExtension.isActive) {
@@ -471,7 +471,8 @@ export async function setupTestEnvironment(testOutput: OutputChannel): Promise<s
         testOutput.appendLine('Installing project...');
         try {
             // Without the compiler cache: this run loads the project as '.', so its cache entries would hold relative paths
-            // that the language server would then return as locations.
+            // that the language server would then return as locations. Remove this workaround once
+            // https://github.com/inmanta/vscode-inmanta/issues/4077 is fixed.
             await fs.remove(path.join(testWorkspacePath, '.cfcache'));
             cp.execSync(`${pythonPath} -m inmanta.app project install`, {
                 cwd: testWorkspacePath,
