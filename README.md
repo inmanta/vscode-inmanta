@@ -111,6 +111,11 @@ If you are contributing or developing for the extention, here are the steps requ
 
 You can now launch the tests either with the debugger, or with `npm run test`.
 
+The E2E tests create their venv with `python3.14` and test the latest inmanta-core release. To test another core, set:
+- `INMANTA_E2E_PYTHON` to the Python to create the venv with, e.g. `python3.12`.
+- `INMANTA_E2E_CORE` to the `pip install` arguments that install that core, e.g.
+  `git+https://github.com/inmanta/inmanta-core.git@iso8-stable -c https://docs.inmanta.com/inmanta-service-orchestrator/8/reference/requirements.txt`.
+
 ## Authors
 
 - Frank Rosquin

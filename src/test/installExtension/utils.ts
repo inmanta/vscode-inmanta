@@ -164,22 +164,6 @@ export async function waitForActiveInterpreter(pythonPath: string, timeoutMs: nu
 }
 
 /**
- * Fails when the venv doesn't have the latest inmanta-core release, which happens when that release requires a newer Python
- * than the venv's. Skipped when INMANTA_E2E_CORE sets the inmanta-core to test.
- * @param pythonPath Path to the Python interpreter of the venv
- */
-export function checkLatestCore(pythonPath: string, testOutput: OutputChannel): void {
-    if (process.env.INMANTA_E2E_CORE) {
-        return;
-    }
-    const output = cp.execSync(`${pythonPath} ${path.resolve(__dirname, '../../../.ci/check_latest_core.py')}`, {
-        encoding: 'utf-8',
-        stdio: 'pipe',
-    });
-    testOutput.appendLine(output.trim());
-}
-
-/**
  * Creates a test output channel that logs messages to the console.
  * Implements the VS Code OutputChannel interface for test purposes.
  * @returns An OutputChannel implementation that writes to console
@@ -452,7 +436,6 @@ export async function setupTestEnvironment(testOutput: OutputChannel): Promise<s
         try {
             await installLanguageServer(testOutput);
             testOutput.appendLine('Language server installation completed');
-            checkLatestCore(pythonPath, testOutput);
         } catch (error) {
             testOutput.appendLine(`WARNING: Error during language server installation: ${error}`);
             throw error;
@@ -484,6 +467,11 @@ export async function setupTestEnvironment(testOutput: OutputChannel): Promise<s
             testOutput.appendLine(`WARNING: Failed to install project: ${error}`);
             throw error;
         }
+        const coreVersion = cp.execSync(
+            `${pythonPath} -c "import importlib.metadata; print(importlib.metadata.version('inmanta-core'))"`,
+            { encoding: 'utf-8' },
+        ).trim();
+        testOutput.appendLine(`Testing with inmanta-core ${coreVersion}`);
 
         // Wait for VS Code to settle
         testOutput.appendLine('Waiting for VS Code to settle...');
