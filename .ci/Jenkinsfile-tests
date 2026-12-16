@@ -53,8 +53,11 @@ pipeline {
                     // release when the newest one requires a newer Python than the environment's.
                     env.INMANTA_LATEST_CORE = sh(
                         script: '''
-                            python3.14 -m venv "$WORKSPACE/index-venv" >&2
-                            "$WORKSPACE/index-venv/bin/python" -m pip index versions inmanta-core --ignore-requires-python | head -n 1 | tr -d '()' | awk '{print $1 "==" $2}'
+                            # Outside the workspace, which the VSIX stage packages.
+                            venv="$(mktemp -d)"
+                            python3.14 -m venv "$venv" >&2
+                            "$venv/bin/python" -m pip index versions inmanta-core --ignore-requires-python | head -n 1 | tr -d '()' | awk '{print $1 "==" $2}'
+                            rm -rf "$venv"
                         ''',
                         returnStdout: true,
                     ).trim()
