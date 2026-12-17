@@ -115,7 +115,8 @@ export async function cleanupTestEnvironment(): Promise<void> {
  * Creates a new Python virtual environment in the test workspace.
  * The INMANTA_E2E_PYTHON environment variable sets the Python to use, python3.14 by default.
  * The INMANTA_E2E_CORE environment variable holds the arguments to pip install that install the inmanta-core to test,
- * e.g. a git branch with a constraints file. Without it, the language server install brings the latest release.
+ * e.g. a git branch with a constraints file. Without it, the language server install brings the newest release that
+ * supports the venv's Python.
  * @param name Name of the virtual environment directory (defaults to '.venv')
  * @param installCore Whether to install the inmanta-core set by INMANTA_E2E_CORE
  * @returns Promise that resolves to the path of the Python interpreter in the new virtual environment
@@ -473,9 +474,7 @@ export async function setupTestEnvironment(testOutput: OutputChannel): Promise<s
         ).trim();
         testOutput.appendLine(`Testing with inmanta-core ${coreVersion}`);
 
-        // Wait for VS Code to settle
-        testOutput.appendLine('Waiting for VS Code to settle...');
-        await new Promise(resolve => setTimeout(resolve, 3000));
+        testOutput.appendLine('Waiting for the Python extension to activate the venv...');
         await waitForActiveInterpreter(pythonPath, 30000);
         testOutput.appendLine('=================================== SETUP COMPLETED SUCCESSFULLY ============================================');
 
