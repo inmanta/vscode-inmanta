@@ -2,12 +2,30 @@ boolean onDependabotBranch(String ecosystem) {
     return env.BRANCH_NAME ==~ /dependabot\/${ecosystem}\/.*/
 }
 
+/**
+ * Runs the E2E tests on the inmanta-core of the iso<isoVersion>-stable branch, with the Python version and constraints of
+ * that ISO release.
+ */
+void runE2ETestsOnIsoStable(String isoVersion) {
+    withEnv([
+        "ISO_VERSION=${isoVersion}",
+        "ISO_REFERENCE=https://docs.inmanta.com/inmanta-service-orchestrator/${isoVersion}/reference",
+    ]) {
+        sh '''
+            export INMANTA_E2E_PYTHON="python$(curl -sSfL "$ISO_REFERENCE/compatibility.json" | jq -r .system_requirements.python_version)"
+            export INMANTA_E2E_CORE="git+https://github.com/inmanta/inmanta-core.git@iso${ISO_VERSION}-stable -c $ISO_REFERENCE/requirements.txt"
+            npm install
+            xvfb-run --server-args="-screen 0 1024x768x24 -ac" npm run test
+        '''
+    }
+}
+
 pipeline {
     agent any
 
     options{
         disableConcurrentBuilds()
-        timeout(time: 30, unit: 'MINUTES')
+        timeout(time: 40, unit: 'MINUTES')
         ansiColor('xterm')
     }
 
@@ -28,6 +46,28 @@ pipeline {
     }
 
     stages {
+        stage('Find the newest inmanta-core release') {
+            steps {
+                script {
+                    // The latest test environments pin this release. pip would otherwise silently install an older
+                    // release when the newest one requires a newer Python than the environment's.
+                    env.INMANTA_LATEST_CORE = sh(
+                        script: '''
+                            # Outside the workspace, which the VSIX stage packages.
+                            venv="$(mktemp -d)"
+                            python3.14 -m venv "$venv" >&2
+                            "$venv/bin/python" -m pip index versions inmanta-core --ignore-requires-python | head -n 1 | tr -d '()' | awk '{print $1 "==" $2}'
+                            rm -rf "$venv"
+                        ''',
+                        returnStdout: true,
+                    ).trim()
+                    if (!(env.INMANTA_LATEST_CORE ==~ /inmanta-core==\S+/)) {
+                        error("Could not find the newest inmanta-core release: '${env.INMANTA_LATEST_CORE}'")
+                    }
+                    echo "The latest test environments install ${env.INMANTA_LATEST_CORE}"
+                }
+            }
+        }
         stage('Language server tests') {
             when {
                 expression { ! onDependabotBranch("npm_and_yarn") }
@@ -44,12 +84,25 @@ pipeline {
             }
         }
         stage('Extension tests Source') {
+            environment {
+                INMANTA_E2E_CORE="${env.INMANTA_LATEST_CORE}"
+            }
             steps {
                 sh '''
                     npm install
                     npm run lint
                     xvfb-run --server-args="-screen 0 1024x768x24 -ac" npm run test
                 '''
+            }
+        }
+        stage('Extension tests Source iso8-stable') {
+            steps {
+                runE2ETestsOnIsoStable('8')
+            }
+        }
+        stage('Extension tests Source iso9-stable') {
+            steps {
+                runE2ETestsOnIsoStable('9')
             }
         }
         stage('Extension tests VSIX') {
